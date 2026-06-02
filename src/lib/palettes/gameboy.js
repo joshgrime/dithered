@@ -1,0 +1,1 @@
+export const gameboy = [0x0f380f, 0x306230, 0x8bac0f, 0x9bbc0f];

@@ -1,0 +1,21 @@
+{
+  "name": "ditherer",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^3.1.2",
+    "svelte": "^5.55.5",
+    "vite": "^5.4.21"
+  },
+  "dependencies": {
+    "gif.js": "^0.2.0",
+    "lz-string": "^1.5.0",
+    "simplex-noise": "^4.0.3"
+  }
+}

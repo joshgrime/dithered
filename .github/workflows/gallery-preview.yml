@@ -1,0 +1,75 @@
+name: Gallery Preview
+
+on:
+  pull_request:
+    paths:
+      - 'gallery/submissions/**'
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate gallery JSON
+        run: |
+          # Simple validation: check that all JSON files are valid
+          for file in gallery/submissions/*.json; do
+            if [ -f "$file" ]; then
+              node -e "JSON.parse(require('fs').readFileSync('$file', 'utf8'))" || exit 1
+              echo "✓ Valid: $(basename $file)"
+            fi
+          done
+
+      - name: Generate PR comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+
+            // Find changed JSON files
+            const { data: files } = await github.rest.pulls.listFiles({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.issue.number,
+            });
+
+            const newFiles = files
+              .filter(f => f.status === 'added' && f.filename.includes('gallery/submissions/'))
+              .map(f => f.filename);
+
+            if (newFiles.length === 0) return;
+
+            let comment = '## 🎨 Gallery Preview\n\n';
+            comment += `Found **${newFiles.length}** new submission(s):\n\n`;
+
+            for (const filepath of newFiles) {
+              const json = JSON.parse(fs.readFileSync(filepath, 'utf8'));
+              const basename = path.basename(filepath, '.json');
+
+              comment += `### ${json.name || basename}\n`;
+              comment += `- **Author**: ${json.author || 'Anonymous'}\n`;
+              comment += `- **Description**: ${json.description || 'No description'}\n`;
+              comment += `- **Tags**: ${(json.tags || []).join(', ') || 'None'}\n`;
+              comment += `\n`;
+            }
+
+            comment += 'Thanks for contributing to Dithered! ✨\n';
+
+            github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: comment,
+            });
